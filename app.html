@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>dragón</title>
+<style>
+html,body{margin:0;height:100%;background:#f4efe6;color:#3a3226;font:13px/1.4 ui-monospace,Menlo,monospace}
+#w{display:flex;flex-direction:column;height:100vh}
+#top{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;align-items:center;border-bottom:1px solid #d8cfbd}
+label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+input[type=range]{width:130px}
+button,select{font:inherit;background:#e8dfcc;border:1px solid #b9ad94;border-radius:3px;padding:2px 10px;color:inherit;cursor:pointer}
+#c{flex:1;min-height:0;width:100%;display:block}
+#st{padding:4px 12px 8px;color:#6b604d;border-top:1px solid #d8cfbd}
+</style>
+<div id="w">
+<div id="top">
+ <button id="rs">dibujar de nuevo</button>
+ <label>dobleces <input id="n" type="range" min="1" max="17" step="1" value="13"><b id="nv"></b></label>
+ <label>color <select id="md"><option value="pos">posición en la tira</option><option value="vis">veces que pasa por el vértice</option></select></label>
+</div>
+<canvas id="c"></canvas>
+<div id="st"></div>
+</div>
+<script>
+// Misma construcción que dragon.py: tira + giro + tira invertida y volteada.
+function plegar(n){let g=[];for(let i=0;i<n;i++){const r=g.map(x=>-x).reverse();g=g.concat([1],r);}return g;}
+function trazar(g){let x=0,y=0,dx=1,dy=0;const P=[[0,0]];x+=dx;P.push([x,y]);
+ for(const t of g){[dx,dy]=t==1?[-dy,dx]:[dy,-dx];x+=dx;y+=dy;P.push([x,y]);}return P;}
+const $=id=>document.getElementById(id),cv=$('c'),cx=cv.getContext('2d');
+let P,vis,raf,hasta,N;
+function hsl(h,s,l){return`hsl(${h},${s}%,${l}%)`}
+function preparar(){
+ const n=+$('n').value;$('nv').textContent=n;
+ P=trazar(plegar(n));N=P.length-1;
+ const cuenta=new Map();let rep=0;const ar=new Set();
+ for(const p of P){const k=p[0]+','+p[1];cuenta.set(k,(cuenta.get(k)||0)+1);}
+ for(let i=0;i<N;i++){const a=P[i],b=P[i+1];const e=(a[0]<b[0]||(a[0]==b[0]&&a[1]<b[1]))?a+'|'+b:b+'|'+a;if(ar.has(e))rep++;ar.add(e);}
+ let mx=0;for(const v of cuenta.values())mx=Math.max(mx,v);
+ vis=cuenta;
+ const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+ $('st').textContent=`${N} pasos · ${cuenta.size} vértices distintos · aristas repetidas: ${rep} · un vértice pasa como mucho ${mx} veces`;
+ return {x0:Math.min(...xs),y0:Math.min(...ys),W:Math.max(...xs)-Math.min(...xs),H:Math.max(...ys)-Math.min(...ys)};
+}
+function dibujar(){
+ cancelAnimationFrame(raf);
+ const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=r.width*d;cv.height=r.height*d;
+ const b=preparar(),m=20*d,s=Math.min((cv.width-2*m)/Math.max(b.W,1),(cv.height-2*m)/Math.max(b.H,1));
+ const ox=(cv.width-b.W*s)/2-b.x0*s,oy=(cv.height-b.H*s)/2-b.y0*s;
+ cx.fillStyle='#f4efe6';cx.fillRect(0,0,cv.width,cv.height);
+ cx.lineWidth=Math.max(1,Math.min(2.2*d,s*0.5));cx.lineCap='round';
+ const modo=$('md').value;let i=0;const paso=Math.max(1,Math.ceil(N/240));
+ function tramo(){
+  const fin=Math.min(N,i+paso);
+  for(let k=i;k<fin;k++){
+   const a=P[k],b2=P[k+1];
+   if(modo=='pos')cx.strokeStyle=hsl(20+280*k/N,55,38);
+   else{const v=vis.get(b2[0]+','+b2[1]);cx.strokeStyle=v>=4?'#8a1c1c':v==3?'#c4661f':v==2?'#2f6f9a':'#9a9384';}
+   cx.beginPath();cx.moveTo(ox+a[0]*s,oy+a[1]*s);cx.lineTo(ox+b2[0]*s,oy+b2[1]*s);cx.stroke();
+  }
+  i=fin;if(i<N)raf=requestAnimationFrame(tramo);
+ }
+ tramo();
+}
+$('rs').onclick=dibujar;$('n').oninput=dibujar;$('md').onchange=dibujar;
+addEventListener('resize',dibujar);dibujar();
+</script>

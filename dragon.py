@@ -50,7 +50,11 @@ def svg(n, ruta):
     out.append("</svg>")
     open(ruta, "w").write("\n".join(out))
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--pagina" in sys.argv:
+    import json, pathlib
+    print(json.dumps({"titulo": "dragón", "subtitulo": "una tira de papel doblada n veces",
+        "bloques": [{"lienzo": {"archivo": str(pathlib.Path(__file__).resolve().parent / "app.html"), "alto": "lleno"}}]}))
+elif __name__ == "__main__":
     n = 14
     g = plegar(n)
     bad = [k + 1 for k, t in enumerate(g) if t != formula(k + 1)]

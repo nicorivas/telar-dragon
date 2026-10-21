@@ -1,0 +1,5 @@
+descripcion = "el dragón de papel plegado: elige cuántos dobleces y mira cuántas veces pasa la curva por cada vértice"
+
+[app]
+nombre = "dragón"
+pagina = ["dragon.py", "--pagina"]
